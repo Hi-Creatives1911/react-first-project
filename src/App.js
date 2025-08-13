@@ -18,7 +18,7 @@ function App() {
 
   const handleButtonClick = (key) => {
     setValue((prev) => {
-      if (prev.length < 15) {
+      if (prev.length < 14) {
         return prev === "0" ? key : (prev + key).toString();
       } else {
         setTopNote("max");
@@ -33,7 +33,7 @@ function App() {
 
       if (oppBtn.includes(prev.slice(-1))) {
         newValue = prev.slice(0, -1) + key;
-      } else if (prev.length < 15) {
+      } else if (prev.length < 14) {
         newValue = prev + key;
       } else {
         setTopNote("max");
