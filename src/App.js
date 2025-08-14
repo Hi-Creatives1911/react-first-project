@@ -1,7 +1,7 @@
 import "./App.css";
 import React from "react";
 import { evaluate } from "mathjs";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Button, OppButton } from "./Button";
 
 function App() {
@@ -37,13 +37,14 @@ function App() {
         newValue = prev + key;
       } else {
         setTopNote("max");
-        return prev;
+        newValue = prev;
       }
 
       try {
-        const evalResult = evaluate(value);
+        const evalResult = evaluate(prev);
         setResult(evalResult);
       } catch (err) {
+        setTopNote("Err");
         setResult((prev) => {
           return prev;
         });
@@ -62,14 +63,54 @@ function App() {
 
   const handleEqualClick = () => {
     try {
-      const evalResult = evaluate(value);
-      setResult(evalResult);
-      setValue("0");
+      setValue((prev) => {
+        if (oppBtn.includes(prev.slice(-1))) {
+          console.log("Last character is an operator, removing it");
+          prev = prev.slice(0, -1);
+          setResult(evaluate(prev));
+        } else {
+          const evalResult = evaluate(prev);
+          setTopNote("");
+          setResult(evalResult);
+          console.log("Evaluation result:", evalResult);
+        }
+        return "0";
+      });
     } catch (err) {
       setTopNote("Error");
       setResult("0");
+      setValue("0");
+      console.error("Error evaluating expression:", err);
     }
   };
+
+  useEffect(() => {
+    const handleKeyPress = (e) => {
+      const key = e.key;
+
+      if (oppBtn.includes(key) || !isNaN(key)) {
+        e.preventDefault();
+      }
+
+      console.log("key pressed:", key, "code:", e.code, "shift:", e.shiftKey);
+
+      if (!isNaN(key) && key !== " ") {
+        handleButtonClick(key);
+      } else if (["+", "-", "*", "/", "^", "."].includes(key)) {
+        handleOppButtonClick(key);
+      } else if (key === "Enter" || key === "=") {
+        e.preventDefault();
+        handleEqualClick();
+      } else if (key === "Backspace") {
+        handleDeleteClick();
+      } else if (key === "Escape" || key === "c" || key === "C") {
+        clearInput();
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyPress);
+    return () => window.removeEventListener("keydown", handleKeyPress);
+  }, []);
 
   return (
     <>
@@ -187,11 +228,16 @@ function App() {
             />
             <Button
               onClick={() => {
-                handleButtonClick(".");
+                handleOppButtonClick(".");
               }}
               value="."
             />
-            <OppButton onClick={handleEqualClick} value="=" />
+            <OppButton
+              onClick={() => {
+                handleEqualClick();
+              }}
+              value="="
+            />
           </div>
         </div>
       </div>
